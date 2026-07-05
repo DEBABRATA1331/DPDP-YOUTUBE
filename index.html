@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DPDP Family Consent Flow</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- React & Babel -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --primary: #B22222; /* Deep Red */
+            --primary-light: #F8D7D7;
+            --surface: #FFFFFF;
+            --background: #F3F4F6;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+            --accent-success: #10B981;
+            --accent-success-light: #D1FAE5;
+            --border: #E5E7EB;
+            
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+        @keyframes slideUpFade {
+            0% { transform: translateY(20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.15); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.15); }
+            70% { transform: scale(1); }
+        }
+        @keyframes gentleBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+        body {
+            background-color: #E5E7EB;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            font-family: var(--font-body);
+            color: var(--text-main);
+        }
+
+        /* Device Frame */
+        .device-frame {
+            width: 375px;
+            height: 812px;
+            background-color: var(--surface);
+            border-radius: 40px;
+            border: 12px solid #111;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Notch */
+        .notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 25px;
+            background-color: #111;
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 16px;
+            z-index: 50;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            height: 44px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 14px;
+            font-weight: 600;
+            position: absolute;
+            top: 0;
+            z-index: 40;
+            pointer-events: none;
+        }
+
+        /* App Container */
+        .app-container {
+            flex: 1;
+            position: relative;
+            overflow-x: hidden;
+            overflow-y: auto;
+            margin-top: 44px;
+        }
+
+        /* Screens */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            min-height: 100%;
+            background-color: var(--background);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(20px);
+            padding-bottom: 40px;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(0);
+            position: relative;
+        }
+
+        /* Typography */
+        h1, h3, h4 {
+            font-family: var(--font-display);
+            margin-top: 0;
+            margin-bottom: 8px;
+        }
+
+        h2 {
+            font-family: var(--font-display);
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary) 0%, #4F46E5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        h3 { font-size: 18px; }
+        p { font-size: 15px; line-height: 1.5; color: var(--text-muted); }
+
+        /* UI Elements */
+        .badge {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: var(--primary-light);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            animation: float 4s ease-in-out infinite;
+        }
+        .badge.success {
+            background: #D1FAE5;
+            color: #059669;
+        }
+        .badge.heartbeat {
+            animation: heartbeat 2s ease-in-out infinite;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border-radius: 24px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.1s ease, background 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        .btn-primary:active { transform: scale(0.98); background-color: #8B0000; }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .btn-secondary:active { background-color: #E5E7EB; }
+
+        .card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: border-color 0.2s;
+        }
+        .card:active { border-color: var(--primary); }
+
+        /* Specific Screens */
+        .video-card {
+            background: var(--surface);
+            margin-bottom: 12px;
+        }
+        .video-thumbnail {
+            width: 100%;
+            height: 200px;
+            background-color: #D1D5DB;
+            position: relative;
+        }
+        .video-info {
+            padding: 12px 16px;
+            display: flex;
+            gap: 12px;
+        }
+        .channel-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #9CA3AF;
+        }
+
+        .nudge-banner {
+            background: var(--surface);
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .content-padding {
+            padding: 24px;
+        }
+
+        .list-item {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .list-item .badge { margin-bottom: 0; width: 40px; height: 40px; }
+
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Bottom Sheet */
+        .bottom-sheet-backdrop {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .bottom-sheet-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .bottom-sheet {
+            background: var(--surface);
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            padding: 24px;
+            transform: translateY(100%);
+            transition: transform 0.3s ease-out;
+        }
+        .bottom-sheet-backdrop.active .bottom-sheet {
+            transform: translateY(0);
+        }
+
+        /* Progress Dots */
+        .progress-dots {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            padding: 16px 0;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+        .dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--border);
+        }
+        .dot.active { background: var(--primary); }
+        .dot.completed { background: var(--accent-success); }
+
+        .restart-btn {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            background: transparent;
+            border: 1px solid white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: var(--font-body);
+        }
+
+        /* Toggles */
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .toggle-switch {
+            width: 44px; height: 24px;
+            border-radius: 12px;
+            background: var(--border);
+            position: relative;
+        }
+        .toggle-switch.on { background: var(--primary); }
+        .toggle-knob {
+            width: 20px; height: 20px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px; left: 2px;
+            transition: transform 0.2s;
+        }
+        .toggle-switch.on .toggle-knob { transform: translateX(20px); }
+
+        /* Toon Guider */
+        .toon-guider {
+            position: absolute;
+            top: 50px;
+            right: 56px;
+            width: 44px;
+            height: 44px;
+            z-index: 100;
+            animation: float 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .toon-bubble {
+            position: absolute;
+            top: 50px;
+            right: -20px;
+            background: var(--primary);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 16px;
+            border-top-right-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(178, 34, 34, 0.3);
+            opacity: 0;
+            transform: translateY(-10px) scale(0.9);
+            transform-origin: top right;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation-delay: 0.3s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        @keyframes popIn {
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes blink {
+            0%, 96%, 98% { transform: scaleY(1); }
+            97% { transform: scaleY(0.1); }
+        }
+        .toon-eyes circle {
+            animation: blink 4s infinite;
+            transform-origin: center;
+        }
+
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Custom hook for icons since Lucide needs initialization
+        const Icon = ({ name, size = 24, color = "currentColor", className = "" }) => {
+            const iconRef = React.useRef(null);
+            
+            React.useEffect(() => {
+                if (iconRef.current && window.lucide) {
+                    window.lucide.createIcons({
+                        icons: { [name]: window.lucide.icons[name] },
+                        nameAttr: 'data-lucide',
+                        attrs: {
+                            class: className,
+                            width: size,
+                            height: size,
+                            stroke: color,
+                            'stroke-width': 2,
+                            'stroke-linecap': 'round',
+                            'stroke-linejoin': 'round'
+                        }
+                    });
+                }
+            }, [name, size, color, className]);
+
+            return <i ref={iconRef} data-lucide={name}></i>;
+        };
+
+        const ToonGuider = ({ step }) => {
+            let message = "";
+            if (step === 1) message = "Tap 'Get started'!";
+            else if (step === 2) message = "Read carefully!";
+            else if (step === 3) message = "Pick a method!";
+            else if (step === 5) message = "Great job!";
+            else if (step === 6) message = "Manage data here!";
+            
+            if (!message || step === 4 || step === 8) return null;
+
+            return (
+                <div className="toon-guider">
+                    <div className="toon-bubble" key={step}>{message}</div>
+                    <svg viewBox="0 0 100 100" width="60" height="60">
+                        <circle cx="50" cy="50" r="48" fill="#FCD34D" stroke="#F59E0B" strokeWidth="4" />
+                        <g className="toon-eyes">
+                            <circle cx="35" cy="42" r="6" fill="#1F2937" />
+                            <circle cx="65" cy="42" r="6" fill="#1F2937" />
+                        </g>
+                        <path d="M 35 65 Q 50 78 65 65" fill="none" stroke="#1F2937" strokeWidth="6" strokeLinecap="round" />
+                    </svg>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [step, setStep] = useState(1);
+            const [showSheet, setShowSheet] = useState(false);
+            const [selectedData, setSelectedData] = useState(null);
+            const [toggles, setToggles] = useState({ ads: false, content: true, retention: true });
+            const [categories, setCategories] = useState({ history: true, location: true, device: true });
+            const [method, setMethod] = useState('');
+
+            const handleToggle = (key) => {
+                setToggles(prev => ({ ...prev, [key]: !prev[key] }));
+            };
+
+            // Step 4 auto-advance
+            useEffect(() => {
+                if (step === 4) {
+                    const timer = setTimeout(() => setStep(5), 1500);
+                    return () => clearTimeout(timer);
+                }
+            }, [step]);
+
+            const nextStep = () => {
+                if (step === 3) {
+                    // Handled by specific method clicks
+                } else if (step === 3.1 || step === 3.2) {
+                    setStep(4);
+                } else if (step === 5) {
+                    setStep(9); // Thank you page
+                } else if (step === 9) {
+                    setStep(1);
+                } else {
+                    setStep(s => Math.min(8, Math.floor(s) + 1));
+                }
+            };
+            const reset = () => {
+                setStep(1);
+                setCategories({ history: true, location: true, device: true });
+                setToggles({ ads: false, content: true, retention: true });
+            };
+
+            return (
+                <div style={{position: 'relative'}}>
+                    <div className="device-frame">
+                        <div className="notch"></div>
+                        <div className="status-bar">
+                            <span>9:41</span>
+                            <div style={{display: 'flex', gap: '4px'}}>
+                                <Icon name="Signal" size={16} />
+                                <Icon name="Wifi" size={16} />
+                                <Icon name="Battery" size={16} />
+                            </div>
+                        </div>
+
+                        {/* Top App Bar */}
+                        <div style={{
+                            marginTop: '44px',
+                            height: '56px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0 16px',
+                            borderBottom: '1px solid var(--border)',
+                            background: 'var(--surface)',
+                            position: 'relative',
+                            zIndex: 20
+                        }}>
+                            <div style={{display: 'flex', alignItems: 'center', gap: '12px'}}>
+                                <div style={{width: '32px', height: '32px', borderRadius: '50%', background: '#FCD34D', border: '2px solid #F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden'}}>
+                                    <svg viewBox="0 0 100 100" width="32" height="32">
+                                        <g style={{transform: 'translateY(5px)'}}>
+                                            <circle cx="35" cy="42" r="8" fill="#1F2937" />
+                                            <circle cx="65" cy="42" r="8" fill="#1F2937" />
+                                            <path d="M 35 65 Q 50 78 65 65" fill="none" stroke="#1F2937" strokeWidth="8" strokeLinecap="round" />
+                                        </g>
+                                    </svg>
+                                </div>
+                                <h1 style={{fontSize: '18px', margin: 0, fontFamily: 'var(--font-display)', whiteSpace: 'nowrap'}}>Riya</h1>
+                            </div>
+                            <div style={{color: 'var(--text-main)'}}>
+                                <Icon name="Search" size={24} />
+                            </div>
+                        </div>
+
+                        <ToonGuider step={step} />
+
+                        {/* Progress Indicator */}
+                        {step > 1 && step < 8 && step !== 9 && (
+                            <div className="progress-dots" style={{position: 'relative'}}>
+                                <button onClick={() => setStep(s => {
+                                    if (s === 3.1 || s === 3.2) return 3;
+                                    if (s === 9) return 5;
+                                    return Math.max(1, Math.floor(s) - 1);
+                                })} style={{position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'var(--text-main)', zIndex: 10}}>
+                                    <Icon name="ChevronLeft" size={24} />
+                                </button>
+                                {[1,2,3,4,5,6,7].map(i => (
+                                    <div key={i} className={`dot ${Math.floor(step) === i ? 'active' : ''} ${i < Math.floor(step) ? 'completed' : ''}`}></div>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="app-container" style={{marginTop: 0}}>
+                            
+                            {/* 1. Home Feed with Consent Nudge */}
+                            <div className={`screen ${step === 1 ? 'active' : ''}`}>
+                                <div className="nudge-banner">
+                                    <div className="badge">
+                                        <Icon name="ShieldAlert" size={24} />
+                                    </div>
+                                    <h2>Hi Riya! 👋</h2>
+                                    <p style={{marginBottom: '16px'}}>We think you might be under 18. To keep things safe and fun, we need a parent to verify your account so we can keep personalising it for you.</p>
+                                    <button className="btn btn-primary" onClick={nextStep}>Get started</button>
+                                </div>
+                                {/* Mock Feed */}
+                                {[1, 2].map(i => (
+                                    <div key={i} className="video-card">
+                                        <div className="video-thumbnail">
+                                            <Icon name="PlayCircle" size={48} color="white" style={{position:'absolute', top:'50%', left:'50%', transform:'translate(-50%, -50%)', opacity:0.8}} />
+                                        </div>
+                                        <div className="video-info">
+                                            <div className="channel-avatar"></div>
+                                            <div>
+                                                <h3 style={{fontSize: '16px', marginBottom:'4px'}}>Learn Science Fun Facts</h3>
+                                                <p style={{fontSize: '13px'}}>EduChannel • 1.2M views</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* 2. Why We're Asking */}
+                            <div className={`screen ${step === 2 ? 'active' : ''}`}>
+                                <div className="content-padding">
+                                    <div className="badge">
+                                        <Icon name="Info" size={24} />
+                                    </div>
+                                    <h2>Protecting Rohan's privacy</h2>
+                                    <p style={{marginBottom: '32px'}}>To comply with India's DPDP Act, we need verifiable parental consent to continue providing a safe experience.</p>
+                                    
+                                    <div className="list-item">
+                                        <div className="badge"><Icon name="UserCheck" size={20} /></div>
+                                        <div>
+                                            <h3 style={{fontSize:'16px'}}>One-time verification</h3>
+                                            <p style={{fontSize:'14px'}}>You only need to verify your identity once as Anjali (parent).</p>
+                                        </div>
+                                    </div>
+                                    <div className="list-item">
+                                        <div className="badge"><Icon name="Shield" size={20} /></div>
+                                        <div>
+                                            <h3 style={{fontSize:'16px'}}>Tracking turned off</h3>
+                                            <p style={{fontSize:'14px'}}>Ad targeting stops. Recommendations become purely content-based.</p>
+                                        </div>
+                                    </div>
+                                    <div className="list-item">
+                                        <div className="badge"><Icon name="Sliders" size={20} /></div>
+                                        <div>
+                                            <h3 style={{fontSize:'16px'}}>Ongoing control</h3>
+                                            <p style={{fontSize:'14px'}}>Access, correct, or delete your child's data at any time in the Family Privacy Center.</p>
+                                        </div>
+                                    </div>
+
+                                    <div style={{marginTop: '40px'}}>
+                                        <button className="btn btn-primary" onClick={nextStep} style={{marginBottom:'8px'}}>Continue to verification</button>
+                                        <button className="btn btn-secondary">Not ready — remind me later</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 3. Choose Verification Method */}
+                            <div className={`screen ${step === 3 ? 'active' : ''}`}>
+                                <div className="content-padding">
+                                    <div className="badge">
+                                        <Icon name="CheckSquare" size={24} />
+                                    </div>
+                                    <h2>Verify you are the parent</h2>
+                                    <p style={{marginBottom: '24px'}}>Choose how you'd like to verify your status as Rohan's parent.</p>
+
+                                    <div className="card" onClick={() => { setMethod('familyLink'); setStep(3.1); }}>
+                                        <div className="badge" style={{marginBottom:0, background:'#EEF2FF', color:'#4F46E5'}}><Icon name="Users" size={24} /></div>
+                                        <div>
+                                            <h3 style={{fontSize:'16px'}}>Use existing Family Link</h3>
+                                            <p style={{fontSize:'13px'}}>Fastest if you already manage devices.</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="card" onClick={() => { setMethod('digiLocker'); setStep(3.2); }}>
+                                        <div className="badge" style={{marginBottom:0, background:'#FFF7ED', color:'#EA580C'}}><Icon name="CreditCard" size={24} /></div>
+                                        <div>
+                                            <h3 style={{fontSize:'16px'}}>Verify with DigiLocker</h3>
+                                            <p style={{fontSize:'13px'}}>Use official ID. Document is not stored.</p>
+                                        </div>
+                                    </div>
+
+                                    <p style={{fontSize: '13px', textAlign:'center', marginTop:'24px'}}>
+                                        <Icon name="Lock" size={14} style={{display:'inline', verticalAlign:'middle', marginRight:'4px'}} />
+                                        We only confirm you're the parent — we don't store the ID document itself.
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* 3.1 Family Link Verification */}
+                            <div className={`screen ${step === 3.1 ? 'active' : ''}`}>
+                                <div className="content-padding">
+                                    <div className="badge">
+                                        <Icon name="Users" size={24} />
+                                    </div>
+                                    <h2>Family Link Verification</h2>
+                                    <p style={{marginBottom: '24px'}}>Please select your parent account to confirm you manage Rohan's device.</p>
+                                    
+                                    <div className="card" onClick={() => setStep(4)}>
+                                        <div style={{width:'40px', height:'40px', borderRadius:'50%', background:'var(--primary-light)', color:'var(--primary)', display:'flex', alignItems:'center', justifyContent:'center'}}>
+                                            <Icon name="User" size={20} />
+                                        </div>
+                                        <div>
+                                            <h3 style={{fontSize:'16px'}}>Anjali (Parent)</h3>
+                                            <p style={{fontSize:'13px'}}>anjali@example.com</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <button className="btn btn-secondary" style={{marginTop:'16px'}}>Use a different account</button>
+                                </div>
+                            </div>
+
+                            {/* 3.2 DigiLocker Verification */}
+                            <div className={`screen ${step === 3.2 ? 'active' : ''}`}>
+                                <div className="content-padding">
+                                    <div className="badge">
+                                        <Icon name="CreditCard" size={24} />
+                                    </div>
+                                    <h2>DigiLocker Verification</h2>
+                                    <p style={{marginBottom: '24px'}}>Connect to your DigiLocker to securely verify your age. We do not store your documents.</p>
+                                    
+                                    <div style={{background:'var(--surface)', padding:'16px', borderRadius:'12px', border:'1px solid var(--border)', marginBottom:'24px'}}>
+                                        <div style={{display:'flex', gap:'12px', alignItems:'center', marginBottom:'16px'}}>
+                                            <div style={{background:'#FFF7ED', padding:'8px', borderRadius:'8px', color:'#EA580C'}}><Icon name="Fingerprint" size={20} /></div>
+                                            <div>
+                                                <h3 style={{fontSize:'15px', margin:0}}>Aadhaar / PAN</h3>
+                                                <p style={{fontSize:'12px', color:'var(--text-muted)'}}>Verify via DigiLocker API</p>
+                                            </div>
+                                        </div>
+                                        <button className="btn btn-primary" onClick={() => setStep(4)}>Authenticate with DigiLocker</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 4. Verifying */}
+                            <div className={`screen ${step === 4 ? 'active' : ''}`} style={{display:'flex', flexDirection:'column', justifyContent:'center', alignItems:'center'}}>
+                                <Icon name="Loader2" size={48} className="spinner" color="var(--primary)" />
+                                <h3 style={{marginTop:'24px', color:'var(--text-main)'}}>Verifying with Family Link...</h3>
+                                <p style={{marginTop:'8px'}}>Please wait a moment.</p>
+                            </div>
+
+                            {/* 5. Verified / Child Data Mode Enabled */}
+                            <div className={`screen ${step === 5 ? 'active' : ''}`}>
+                                <div className="content-padding">
+                                    <div className="badge success">
+                                        <Icon name="CheckCircle2" size={24} />
+                                    </div>
+                                    <h2>Verified. Child Data Mode is on.</h2>
+                                    <p style={{marginBottom: '32px'}}>Thank you, Anjali. We've updated Rohan's account settings to comply with data protection rules.</p>
+
+                                    <div className="toggle-row">
+                                        <div>
+                                            <h3 style={{fontSize:'15px'}}>Behavioural ad targeting</h3>
+                                            <p style={{fontSize:'13px'}}>Tracking across sites is disabled.</p>
+                                        </div>
+                                        <div className={`toggle-switch ${toggles.ads ? 'on' : ''}`} onClick={() => handleToggle('ads')} style={{cursor:'pointer'}}><div className="toggle-knob"></div></div>
+                                    </div>
+                                    
+                                    <div className="toggle-row">
+                                        <div>
+                                            <h3 style={{fontSize:'15px'}}>Content-based recommendations</h3>
+                                            <p style={{fontSize:'13px'}}>Based on video context, not history.</p>
+                                        </div>
+                                        <div className={`toggle-switch ${toggles.content ? 'on' : ''}`} onClick={() => handleToggle('content')} style={{cursor:'pointer'}}><div className="toggle-knob"></div></div>
+                                    </div>
+
+                                    <div className="toggle-row">
+                                        <div>
+                                            <h3 style={{fontSize:'15px'}}>Data retention limit</h3>
+                                            <p style={{fontSize:'13px'}}>Auto-review every 12 months.</p>
+                                        </div>
+                                        <div className={`toggle-switch ${toggles.retention ? 'on' : ''}`} onClick={() => handleToggle('retention')} style={{cursor:'pointer'}}><div className="toggle-knob"></div></div>
+                                    </div>
+
+                                    <div style={{marginTop: '40px'}}>
+                                        <button className="btn btn-primary" onClick={() => setStep(9)}>Finish Setup</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {/* 9. Thank You Screen */}
+                            <div className={`screen ${step === 9 ? 'active' : ''}`}>
+                                <div className="content-padding" style={{textAlign:'center', marginTop:'40px'}}>
+                                    <div className="badge success heartbeat" style={{margin:'0 auto 24px auto', width:'64px', height:'64px'}}>
+                                        <Icon name="Heart" size={32} />
+                                    </div>
+                                    <h2>Thank You, Anjali!</h2>
+                                    <p style={{marginBottom: '32px'}}>Your parental consent has been successfully verified. Rohan's account is now set up with DPDP-compliant safe mode.</p>
+                                    
+                                    <button className="btn btn-primary" style={{marginBottom:'12px'}} onClick={() => setStep(1)}>Back to Home Page</button>
+                                    <button className="btn btn-secondary" onClick={() => setStep(6)}>Open Family Privacy Center</button>
+                                </div>
+                            </div>
+
+                            {/* 6. Family Privacy Center */}
+                            <div className={`screen ${step === 6 ? 'active' : ''}`}>
+                                <div style={{background:'var(--primary)', color:'white', padding:'24px', paddingBottom:'32px'}}>
+                                    <h2 style={{color:'white', fontSize:'20px'}}>Family Privacy Center</h2>
+                                    <div style={{display:'flex', gap:'16px', marginTop:'16px'}}>
+                                        <div style={{background:'rgba(255,255,255,0.2)', padding:'8px 12px', borderRadius:'8px'}}>
+                                            <div style={{fontSize:'12px', opacity:0.8}}>Profile</div>
+                                            <div style={{fontWeight:'600'}}>Rohan (Verified)</div>
+                                        </div>
+                                        <div style={{background:'rgba(255,255,255,0.2)', padding:'8px 12px', borderRadius:'8px'}}>
+                                            <div style={{fontSize:'12px', opacity:0.8}}>Data Categories</div>
+                                            <div style={{fontWeight:'600'}}>{Object.values(categories).filter(Boolean).length} Tracked</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="content-padding" style={{marginTop:'-16px', background:'var(--background)', borderRadius:'16px 16px 0 0', position:'relative'}}>
+                                    <h3 style={{marginBottom:'16px', fontSize:'16px'}}>Manage Data</h3>
+                                    
+                                    {categories.history && (
+                                        <div className="card" style={{display:'block'}}>
+                                            <div style={{display:'flex', gap:'16px', alignItems:'center', marginBottom:'12px'}}>
+                                                <div className="badge" style={{marginBottom:0, width:'36px', height:'36px'}}><Icon name="PlaySquare" size={18} /></div>
+                                                <div style={{flex:1}}>
+                                                    <h4 style={{fontSize:'15px', color:'var(--text-main)'}}>Watch & Search History</h4>
+                                                    <p style={{fontSize:'13px'}}>Used for resuming videos and basic app functions.</p>
+                                                </div>
+                                            </div>
+                                            <div style={{display:'flex', gap:'8px', borderTop:'1px solid var(--border)', paddingTop:'12px', marginTop:'8px'}}>
+                                                <button className="btn btn-secondary" style={{padding:'8px', flex:1, fontSize:'14px', background:'#F3F4F6'}} onClick={() => alert("Viewing history data...")}>View</button>
+                                                <button className="btn btn-secondary" style={{padding:'8px', flex:1, fontSize:'14px', color:'var(--primary)', background:'var(--primary-light)'}} onClick={() => { setSelectedData('history'); setShowSheet(true); }}>Delete</button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {categories.location && (
+                                        <div className="card" style={{display:'block'}}>
+                                            <div style={{display:'flex', gap:'16px', alignItems:'center', marginBottom:'12px'}}>
+                                                <div className="badge" style={{marginBottom:0, width:'36px', height:'36px'}}><Icon name="MapPin" size={18} /></div>
+                                                <div style={{flex:1}}>
+                                                    <h4 style={{fontSize:'15px', color:'var(--text-main)'}}>Approximate Location</h4>
+                                                    <p style={{fontSize:'13px'}}>Used for regional content availability only.</p>
+                                                </div>
+                                            </div>
+                                            <div style={{display:'flex', gap:'8px', borderTop:'1px solid var(--border)', paddingTop:'12px', marginTop:'8px'}}>
+                                                <button className="btn btn-secondary" style={{padding:'8px', flex:1, fontSize:'14px', background:'#F3F4F6'}} onClick={() => alert("Viewing location data...")}>View</button>
+                                                <button className="btn btn-secondary" style={{padding:'8px', flex:1, fontSize:'14px', color:'var(--primary)', background:'var(--primary-light)'}} onClick={() => { setSelectedData('location'); setShowSheet(true); }}>Delete</button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {categories.device && (
+                                        <div className="card" style={{display:'block'}}>
+                                            <div style={{display:'flex', gap:'16px', alignItems:'center', marginBottom:'12px'}}>
+                                                <div className="badge" style={{marginBottom:0, width:'36px', height:'36px'}}><Icon name="Smartphone" size={18} /></div>
+                                                <div style={{flex:1}}>
+                                                    <h4 style={{fontSize:'15px', color:'var(--text-main)'}}>Account & Device Info</h4>
+                                                    <p style={{fontSize:'13px'}}>Required for login and security checks.</p>
+                                                </div>
+                                            </div>
+                                            <div style={{display:'flex', gap:'8px', borderTop:'1px solid var(--border)', paddingTop:'12px', marginTop:'8px'}}>
+                                                <button className="btn btn-secondary" style={{padding:'8px', flex:1, fontSize:'14px', background:'#F3F4F6'}} onClick={() => alert("Viewing device data...")}>View</button>
+                                                <button className="btn btn-secondary" style={{padding:'8px', flex:1, fontSize:'14px', color:'var(--primary)', background:'var(--primary-light)'}} onClick={() => { setSelectedData('device'); setShowSheet(true); }}>Delete</button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {Object.values(categories).filter(Boolean).length === 0 && (
+                                        <div style={{textAlign:'center', padding:'24px', color:'var(--text-muted)'}}>
+                                            <p>All tracked data has been deleted.</p>
+                                        </div>
+                                    )}
+
+                                    <button className="btn btn-secondary" style={{marginTop:'16px', border:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'center', gap:'8px'}} onClick={() => alert("Export request initiated")}>
+                                        <Icon name="Download" size={18} /> Request full data export
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* 7/8. Handled via bottom sheet and step 8 screen */}
+                            <div className={`screen ${step === 8 ? 'active' : ''}`}>
+                                <div className="content-padding" style={{textAlign:'center', marginTop:'40px'}}>
+                                    <div className="badge success" style={{margin:'0 auto 24px auto', width:'64px', height:'64px'}}>
+                                        <Icon name="Check" size={32} />
+                                    </div>
+                                    <h2>Request Confirmed</h2>
+                                    <p style={{marginBottom: '32px'}}>Your deletion request has been securely logged and timestamped. Anjali's parental consent remains valid for Rohan's account.</p>
+                                    
+                                    <div style={{background:'var(--surface)', padding:'16px', borderRadius:'12px', textAlign:'left', marginBottom:'32px', border:'1px solid var(--border)'}}>
+                                        <div style={{display:'flex', justifyContent:'space-between', marginBottom:'8px'}}>
+                                            <span style={{color:'var(--text-muted)', fontSize:'13px'}}>Action</span>
+                                            <span style={{fontWeight:'500', fontSize:'13px'}}>Data Deletion</span>
+                                        </div>
+                                        <div style={{display:'flex', justifyContent:'space-between', marginBottom:'8px'}}>
+                                            <span style={{color:'var(--text-muted)', fontSize:'13px'}}>Category</span>
+                                            <span style={{fontWeight:'500', fontSize:'13px', textTransform:'capitalize'}}>{selectedData} Data</span>
+                                        </div>
+                                        <div style={{display:'flex', justifyContent:'space-between'}}>
+                                            <span style={{color:'var(--text-muted)', fontSize:'13px'}}>Timestamp</span>
+                                            <span style={{fontWeight:'500', fontSize:'13px'}}>Just now</span>
+                                        </div>
+                                    </div>
+
+                                    <button className="btn btn-primary" onClick={() => setStep(1)}>Back to Home</button>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        {/* Bottom Sheet for Deletion (Step 7 logic) */}
+                        <div className={`bottom-sheet-backdrop ${showSheet ? 'active' : ''}`}>
+                            <div className="bottom-sheet">
+                                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'16px'}}>
+                                    <div className="badge" style={{marginBottom:0, background:'#FEE2E2', color:'#DC2626'}}><Icon name="Trash2" size={24} /></div>
+                                    <button style={{background:'none', border:'none', cursor:'pointer'}} onClick={() => setShowSheet(false)}>
+                                        <Icon name="X" size={24} color="var(--text-muted)" />
+                                    </button>
+                                </div>
+                                <h3 style={{marginBottom:'8px'}}>Delete {selectedData} data?</h3>
+                                <p style={{marginBottom:'24px'}}>This will permanently remove Rohan's {selectedData} history from our servers. Some app features may be temporarily reset.</p>
+                                
+                                <button className="btn btn-primary" style={{background:'#DC2626', marginBottom:'12px'}} onClick={() => {
+                                    setCategories(prev => ({ ...prev, [selectedData]: false }));
+                                    setShowSheet(false);
+                                    setTimeout(() => setStep(8), 300);
+                                }}>
+                                    Confirm deletion
+                                </button>
+                                <button className="btn btn-secondary" onClick={() => setShowSheet(false)}>Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button className="restart-btn" onClick={reset}>
+                        ↺ Restart Flow
+                    </button>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
